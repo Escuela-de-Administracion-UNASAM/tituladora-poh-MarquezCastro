@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tituladora-POH-tablasclaves</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,Arial,sans-serif;background:#f3f5f8;color:#1c2430;line-height:1.45}
+  header{background:#173a5e;color:#fff;padding:18px 16px;text-align:center}
+  header h1{margin:0;font-size:1.5rem;overflow-wrap:anywhere}
+  header p{margin:4px 0 0;font-size:.9rem;opacity:.85}
+  main{max-width:1200px;margin:auto;padding:16px}
+  section{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 4px #0002}
+  h2{margin:0 0 12px;font-size:1.15rem;color:#173a5e}
+  h3{margin:0 0 8px;font-size:1rem}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  label{display:block;font-size:.85rem;font-weight:600;margin-bottom:8px}
+  input,select,textarea{width:100%;padding:8px;border:1px solid #bcc6d2;border-radius:6px;font:inherit;font-weight:400;margin-top:3px;background:#fff;color:#1c2430}
+  textarea{resize:vertical}
+  .var{border:1px solid #d5dde7;border-radius:8px;padding:12px}
+  .dim{background:#f3f7fb;border-radius:8px;padding:10px;margin-bottom:10px}
+  button{background:#1d5f99;color:#fff;border:0;border-radius:6px;padding:8px 13px;cursor:pointer;font:inherit;font-size:.9rem}
+  button.sec{background:#5c6b7c}
+  button.del{background:#a83a3a;padding:5px 10px;font-size:.8rem}
+  .barra{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  #titulo{font-size:1.15rem;font-weight:700;text-align:center;border:2px dashed #1d5f99;border-radius:8px;padding:14px}
+  #conteo{font-size:.8rem;color:#5c6b7c;text-align:right;margin:5px 0 10px}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.85rem}
+  th,td{border:1px solid #444;padding:6px 8px;vertical-align:top;text-align:left}
+  th{background:#dce8f4;text-align:center}
+  td ul{margin:4px 0;padding-left:18px}
+  nav{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;background:#102b47;padding:8px}
+  nav button{background:transparent;border-radius:6px}
+  nav button[aria-selected="true"]{background:#fff;color:#173a5e;font-weight:700}
+  .panel[hidden]{display:none}
+  .apa{font-family:'Times New Roman',serif;font-size:12pt;color:#000;background:#fff;border-collapse:collapse}
+  .apa th,.apa td{border:0;border-top:1px solid #000;border-bottom:1px solid #000;background:#fff;text-align:left}
+  .nota{font-size:.85rem;color:#5c6b7c}
+  #autoresVista{text-align:center;margin:0 0 10px}
+  .modos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modos button{background:#fff;color:#173a5e;border:2px solid #1d5f99;padding:14px 6px;font-size:1.05rem;font-weight:700}
+  .modos button[aria-pressed="true"]{background:#1d5f99;color:#fff}
+  .modos small{display:block;font-weight:400}
+  details{border:1px solid #d5dde7;border-radius:6px;padding:8px 10px;margin-bottom:8px}
+  summary{cursor:pointer;font-weight:600}
+  #aviso{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#1c2430;color:#fff;padding:9px 16px;border-radius:20px;display:none}
+  @page{size:A4 landscape;margin:1.5cm}
+  @media print{
+    body{background:#fff}
+    header,nav,.no-print,.barra,#aviso,#conteo,.nota{display:none!important}
+    section{box-shadow:none;padding:0}
+    .scroll{overflow:visible}
+    th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    tr{break-inside:avoid}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>tituladora-POH-tablasclaves</h1>
+  <p>Planteamiento · Operacionalización · Matriz de consistencia</p>
+</header>
+<nav role="tablist">
+  <button role="tab" id="tab0" onclick="verTab(0)">1. Planteamiento</button>
+  <button role="tab" id="tab1" onclick="verTab(1)">2. Operacionalización</button>
+  <button role="tab" id="tab2" onclick="verTab(2)">3. Matriz</button>
+</nav>
+<main>
+<div class="panel" id="panel0">
+<section class="no-print">
+  <h2>Elige el tipo de investigación</h2>
+  <div class="modos">
+    <button id="modo-bivariado" onclick="elegirAnalisis('bivariado')">Bivariada<small>2 variables</small></button>
+    <button id="modo-multivariado" onclick="elegirAnalisis('multivariado')">Multivariada<small>3 o más variables</small></button>
+  </div>
+  <select id="analisis" hidden><option value="bivariado">Bivariada</option><option value="multivariado">Multivariada</option></select>
+</section>
+
+<section class="no-print">
+  <h2>Datos de la investigación</h2>
+  <div class="barra">
+    <button onclick="cargarEjemplo()">Cargar ejemplo</button>
+    <button class="del" onclick="limpiar()">Limpiar todo</button>
+  </div>
+  <label>Autores de la investigación (uno por línea)<textarea id="autores" rows="3" placeholder="Apellidos y nombres"></textarea></label>
+  <div class="grid">
+    <label>Programa / empresa / rubro<input id="org" placeholder="Ej.: una empresa del rubro comercial"></label>
+    <label>Conector antes de programa/empresa/rubro
+      <select id="conector"><option>de</option><option>del</option><option>de la</option><option>de los</option><option>de las</option><option>en</option><option>en el</option><option>en la</option></select>
+    </label>
+    <label>Población<input id="poblacion" placeholder="Ej.: trabajadores"></label>
+    <label>Lugar<input id="lugar" placeholder="Ej.: Huaraz"></label>
+    <label>Año<input id="anio" inputmode="numeric" placeholder="Ej.: 2026"></label>
+    <label>Enfoque<select id="enfoque"><option>Cuantitativo</option><option>Mixto</option></select></label>
+    <label>Alcance<select id="alcance"><option value="correlacional">Correlacional</option><option value="explicativo">Explicativo</option></select></label>
+  </div>
+</section>
+<section class="no-print">
+  <h2>Variables y dimensiones</h2>
+  <p id="ayudaVars"></p>
+  <div class="grid" id="variables"></div>
+  <div class="barra" id="botonesVars" style="margin-top:12px">
+    <button onclick="agregarVar()">+ Agregar variable</button>
+    <button class="del" id="quitarVar" onclick="quitarVariable()">Quitar variable independiente añadida</button>
+  </div>
+</section>
+<section>
+  <h2>Título y POH</h2>
+  <div id="r-poh">
+    <div id="titulo"></div>
+    <div id="conteo"></div>
+    <p id="autoresVista"></p>
+    <div class="scroll" id="poh"></div>
+  </div>
+  <div class="barra" style="margin-top:12px"><button onclick="copiar('r-poh')">Copiar título y POH</button></div>
+</section>
+<section class="no-print">
+  <h2>Sustento teórico: Hernández-Sampieri, Villanueva y Vara</h2>
+  <p class="nota">Paráfrasis tomadas de tu resumen, centrado en estudios correlacionales. No sustentan por sí solas un alcance explicativo. Verifícalas en los libros antes de citarlas.</p>
+  <div id="r-sustento"><details><summary>Alcance correlacional</summary><p>Hernández-Sampieri et al. (2018) señalan que el estudio correlacional busca conocer la relación o grado de asociación entre dos o más conceptos, categorías o variables en un contexto particular.</p><p>Villanueva (2020), quien también lo llama relacional, indica que mide el nivel de relación o asociación no causal entre dos o más variables.</p><p>Vara (2015) lo presenta como un diseño que determina el grado de asociación entre variables y que no permite analizar relaciones de causa y efecto.</p></details><details><summary>Preguntas de investigación</summary><p>Para Hernández-Sampieri et al. (2018), las preguntas expresan los objetivos como interrogantes; deben ser específicas, delimitadas en tiempo y lugar, y poder responderse con datos empíricos medibles.</p><p>Villanueva (2020) sostiene que la redacción depende del nivel de estudio y plantea un problema general y problemas específicos.</p><p>Vara (2015) propone cinco criterios para la formulación del problema: coherencia, simplicidad, especificidad, unicidad e interrogación.</p></details><details><summary>Objetivos</summary><p>Hernández-Sampieri et al. (2018) indican que los objetivos deben ser claros, concretos, medibles, apropiados, realistas y congruentes entre sí.</p><p>Villanueva (2020) distingue un objetivo general y objetivos específicos, redactados con verbos en infinitivo, y señala que a cada problema le corresponde un objetivo.</p><p>Vara (2015) señala que a cada pregunta le corresponde un objetivo y que este se redacta como afirmación.</p></details><details><summary>Hipótesis</summary><p>Hernández-Sampieri et al. (2018) definen las hipótesis como explicaciones tentativas, formuladas como proposiciones; en las correlacionales no se distingue entre variable independiente y dependiente.</p><p>Villanueva (2020) indica que las hipótesis correlacionales no tienen orden causal y las organiza en una general y varias específicas.</p><p>Vara (2015) sostiene que la hipótesis responde a la pregunta formulada, que hay una por cada objetivo y que debe redactarse como afirmación.</p></details>
+    <details><summary>Obras citadas en el resumen (datos incompletos para APA)</summary>
+      <p>Hernández-Sampieri et al. (2018). <i>Metodología de la investigación</i>.</p>
+      <p>Villanueva Benites (2020). <i>Diseño del proyecto e informe de investigación</i>.</p>
+      <p>Vara (2015). <i>7 pasos para elaborar una tesis</i>.</p>
+    </details>
+  </div>
+  <div class="barra" style="margin-top:12px"><button onclick="copiar('r-sustento')">Copiar sustento</button></div>
+</section>
+</div>
+
+<div class="panel" id="panel1" hidden>
+<section class="no-print">
+  <h2>Definiciones y citas APA</h2>
+  <p class="nota">Pega la definición y su cita de cada variable y pulsa «Actualizar tabla».</p>
+  <div class="grid" id="definiciones"></div>
+  <button onclick="actualizarTabla()">Actualizar tabla</button>
+</section>
+<section class="no-print">
+  <h2>Ítems por dimensión</h2>
+  <p class="nota">Se generan 5 afirmaciones por dimensión. Son borradores genéricos: adáptalos a tus indicadores y valídalos (por ejemplo, por juicio de expertos). Puedes editarlos, uno por línea. Si dejas un cuadro vacío, vuelven los automáticos.</p>
+  <div class="grid" id="editorItems"></div>
+</section>
+<section>
+  <h2>Tabla de operacionalización de variables</h2>
+  <div class="scroll" id="r-ov"></div>
+  <div class="barra" style="margin-top:12px"><button onclick="copiar('r-ov')">Copiar Tabla</button></div>
+</section>
+</div>
+
+<div class="panel" id="panel2" hidden>
+<section>
+  <h2>Matriz de consistencia</h2>
+  <div class="scroll" id="r-mc"></div>
+  <div class="barra" style="margin-top:12px"><button onclick="copiar('r-mc')">Copiar Tabla</button></div>
+</section>
+<div class="barra">
+  <button onclick="descargarWord()">Descargar todo para Word (.doc)</button>
+  <button class="sec" onclick="window.print()">Imprimir pestaña / PDF</button>
+</div>
+</div>
+</main>
+<div id="aviso" role="status"></div>
+
+<script>
+const CLAVE = 'tituladora-POH-tablasclaves';
+const CAMPOS = ['autores','org','conector','poblacion','lugar','anio','enfoque','alcance','analisis'];
+const nuevaDim = () => ({nombre:'', items:''});
+const nuevaVar = () => ({nombre:'', art:'la', definicion:'', cita:'', dims:[nuevaDim(), nuevaDim()]});
+let vars = [nuevaVar(), nuevaVar()];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const val = (id, def) => $(id).value.trim() || def;
+const lineas = t => t.split('\n').map(x => x.trim()).filter(Boolean);
+const contraer = s => s.replace(/(^|\s)de el(?=\s)/g, '$1del').replace(/\s+/g, ' ').trim();
+const mayus = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+/* ---------- Formulario ---------- */
+const multi = () => $('analisis').value === 'multivariado';
+// En multivariada la última variable es la de resultado; las nuevas se insertan antes de ella.
+const activas = () => multi() ? vars : [vars[0], vars[vars.length-1]];
+function rol(i, n){
+  if($('alcance').value === 'explicativo') return i === n-1 ? 'dependiente' : 'independiente';
+  return multi() ? (i === n-1 ? 'de resultado' : 'predictora') : '';
+}
+function elegirAnalisis(modo){
+  $('analisis').value = modo;
+  ajustarVars(); pintarFormulario(); generar();
+}
+function ajustarVars(){ if(multi() && vars.length < 3) vars.splice(vars.length-1, 0, nuevaVar()); }
+function agregarVar(){ vars.splice(vars.length-1, 0, nuevaVar()); pintarFormulario(); generar(); }
+function quitarVariable(){
+  if(vars.length <= 3 || !confirm('¿Quitar la variable V' + (vars.length-1) + ' y sus datos?')) return;
+  vars.splice(vars.length-2, 1); pintarFormulario(); generar();
+}
+function pintarFormulario(){
+  ['bivariado','multivariado'].forEach(m => $('modo-'+m).setAttribute('aria-pressed', $('analisis').value === m));
+  const A = activas(), n = A.length;
+  $('ayudaVars').textContent = multi()
+    ? 'La última variable es la dependiente o de resultado; las anteriores son independientes o predictoras. Los específicos se generan por cada una de las anteriores.'
+    : 'V1 y V2. En alcance explicativo, V1 es independiente y V2 dependiente. Los específicos se generan por cada dimensión de V1.';
+  $('botonesVars').style.display = multi() ? 'flex' : 'none';
+  $('quitarVar').style.display = vars.length > 3 ? '' : 'none';
+  $('variables').innerHTML = A.map((v, p) => { const i = vars.indexOf(v); return `
+    <div class="var">
+      <h3>V${p+1} ${rol(p,n) ? '(' + rol(p,n) + ')' : ''}</h3>
+      <label>Nombre de la variable (sin artículo)<input data-v="${i}" data-k="nombre" value="${esc(v.nombre)}"></label>
+      <label>Artículo para la redacción<select data-v="${i}" data-k="art">${['el','la','los','las',''].map(a => `<option value="${a}" ${a===v.art?'selected':''}>${a||'(ninguno)'}</option>`).join('')}</select></label>
+      ${v.dims.map((d, j) => `
+        <div class="dim">
+          <label>Dimensión ${j+1}<input data-v="${i}" data-d="${j}" data-k="nombre" value="${esc(d.nombre)}"></label>
+          ${v.dims.length > 1 ? `<button class="del" onclick="quitarDim(${i},${j})">Quitar dimensión</button>` : ''}
+        </div>`).join('')}
+      <button onclick="agregarDim(${i})">+ Agregar dimensión</button>
+    </div>`; }).join('');
+}
+function agregarDim(i){ vars[i].dims.push(nuevaDim()); pintarFormulario(); generar(); }
+function quitarDim(i, j){
+  if(!confirm('¿Quitar esta dimensión y sus ítems?')) return;
+  vars[i].dims.splice(j, 1); pintarFormulario(); generar();
+}
+function itemsAuto(dim){
+  const x = `la dimensión ${dim}`;
+  return [
+    `Conozco los aspectos relacionados con ${x}.`,
+    `En mi entorno se presta atención a ${x}.`,
+    `Estoy satisfecho(a) con la situación actual de ${x}.`,
+    `Considero que ${x} se desarrolla de manera adecuada.`,
+    `Observo acciones orientadas a mejorar ${x}.`
+  ];
+}
+const itemsDe = d => lineas(d.items).length ? lineas(d.items) : itemsAuto(d.nombre.trim() || '[nombre de la dimensión]');
+function pintarOperacionalizacion(){
+  const A = activas();
+  $('definiciones').innerHTML = A.map((v, p) => { const i = vars.indexOf(v); return `
+    <div class="var"><h3>V${p+1}: ${esc(v.nombre || '(sin nombre)')}</h3>
+      <label>Definición<textarea rows="4" data-v="${i}" data-k="definicion">${esc(v.definicion)}</textarea></label>
+      <label>Cita APA<input data-v="${i}" data-k="cita" placeholder="(Apellido, año, p. X)" value="${esc(v.cita)}"></label>
+    </div>`; }).join('');
+  $('editorItems').innerHTML = A.map((v, p) => { const i = vars.indexOf(v); return `
+    <div class="var"><h3>V${p+1}: ${esc(v.nombre || '(sin nombre)')}</h3>
+    ${v.dims.map((d, j) => `<label>${esc(d.nombre || 'Dimensión ' + (j+1))}<textarea rows="7" data-v="${i}" data-d="${j}" data-k="items">${esc(itemsDe(d).join('\n'))}</textarea></label>
+      <p class="nota" id="rev-${i}-${j}">${revisarItems(d)}</p>`).join('')}
+    </div>`; }).join('');
+}
+function revisarItems(d){
+  const l = itemsDe(d), av = [];
+  if(l.length !== 5) av.push(`Hay ${l.length} ítems; lo previsto son 5.`);
+  if(l.some(x => /[¿?]/.test(x))) av.push('Hay una pregunta: redáctala como afirmación.');
+  return av.join(' ');
+}
+// Las definiciones solo pasan a la tabla al pulsar el botón.
+function actualizarTabla(){
+  vars.forEach(v => v.aplicada = redactarDefinicion(v));
+  generar(); avisar('Tabla actualizada');
+}
+function redactarDefinicion(v){
+  const def = v.definicion.trim(), cita = v.cita.trim();
+  if(!cita) return def;
+  const c = cita.startsWith('(') ? cita : `(${cita.replace(/\.$/,'')})`;
+  return def ? `${def.replace(/\.$/,'')} ${c}.` : c;
+}
+function verTab(n){
+  [0,1,2].forEach(i => { $('panel'+i).hidden = i !== n; $('tab'+i).setAttribute('aria-selected', i === n); });
+  if(n === 1) pintarOperacionalizacion();
+}
+
+/* ---------- Generación ---------- */
+function datos(){
+  const V = activas().map((v, i) => {
+    const nombre = v.nombre.trim() || `[V${i+1}]`;
+    return {...v, nombre, frase: (v.art ? v.art + ' ' : '') + nombre,
+      dims: v.dims.map((d, j) => ({...d, items:d.items, etiqueta: d.nombre.trim() || `[Dimensión ${j+1} de V${i+1}]`}))};
+  });
+  const pob = val('poblacion','[población]'), lugar = val('lugar','[lugar]');
+  const contexto = contraer(`en ${pob} ${$('conector').value} ${val('org','[programa/empresa/rubro]')}, ${lugar}, ${val('anio','[año]')}`);
+  const titulo = contraer(`${mayus(unir(V.map(v => v.nombre)))} ${contexto}`);
+  return {V, contexto, titulo, pob, lugar, explica: $('alcance').value === 'explicativo'};
+}
+function unir(l){
+  if(l.length < 2) return l.join('');
+  const ult = l[l.length-1];
+  return l.slice(0,-1).join(', ') + (/^(i|hi(?![ae]))/i.test(ult) ? ' e ' : ' y ') + ult;
+}
+
+function redactar({V, contexto, explica}){
+  const b = V[V.length-1], pred = V.slice(0,-1);
+  const plural = v => v.art === 'los' || v.art === 'las';
+  const varios = pred.length > 1;
+  const crear = (sujetos, esPlural, general) => {
+    const suj = unir(sujetos), verbo = esPlural ? 'influyen' : 'influye';
+    if(explica) return {
+      p: contraer(`¿De qué manera ${suj} ${verbo} en ${b.frase} ${contexto}?`),
+      o: contraer(`Determinar la influencia ${unir(sujetos.map(s => contraer('de ' + s)))} en ${b.frase} ${contexto}.`),
+      h: contraer(`${mayus(suj)} ${verbo} significativamente en ${b.frase} ${contexto}.`)
+    };
+    const rel = general && varios
+      ? `${unir(sujetos.map(s => contraer('de ' + s)))} con ${b.frase}`
+      : contraer(`entre ${suj} y ${b.frase}`);
+    return {
+      p: contraer(`¿Cuál es la relación ${rel} ${contexto}?`),
+      o: contraer(`Determinar la relación ${rel} ${contexto}.`),
+      h: contraer(`Existe relación significativa ${rel} ${contexto}.`)
+    };
+  };
+  const a = pred[0];
+  return {
+    general: crear(pred.map(v => v.frase), varios || plural(a), true),
+    especificos: varios
+      ? pred.map(v => crear([v.frase], plural(v), false))
+      : a.dims.map(d => crear([contraer(`la dimensión ${d.etiqueta} de ${a.frase}`)], false, false))
+  };
+}
+
+function tablaPOH(r){
+  const fila = (cod, x) => `<tr><td><b>${cod}</b></td><td>${esc(x.p)}</td><td>${esc(x.o)}</td><td>${esc(x.h)}</td></tr>`;
+  return `<table><thead><tr><th>Nivel</th><th>Problema</th><th>Objetivo</th><th>Hipótesis</th></tr></thead><tbody>
+    ${fila('General', r.general)}${r.especificos.map((x, i) => fila('Específico ' + (i+1), x)).join('')}</tbody></table>`;
+}
+
+/* Estilos en línea para que Word los conserve al pegar */
+const BASE = "font-family:'Times New Roman',serif;font-size:12pt;color:#000000;";
+const LINEA = '1pt solid #000000';
+function celda(tag, html, extra=''){
+  return `<${tag} ${extra} style="${BASE}border-left:none;border-right:none;border-top:${LINEA};border-bottom:${LINEA};padding:4pt 6pt;vertical-align:top;text-align:left">${html}</${tag}>`;
+}
+function tablaAPA(cabeceras, filas){
+  return `<table class="apa" border="0" cellspacing="0" cellpadding="0" style="${BASE}border-collapse:collapse;border:none;width:100%">
+    <thead><tr>${cabeceras.map(c => celda('th', c)).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table>`;
+}
+
+function tablaOV({V}){
+  const filas = [];
+  V.forEach((v, i) => {
+    let n = 0;
+    v.dims.forEach((d, j) => {
+      const r = rol(i, V.length), span = `rowspan="${v.dims.length}"`;
+      const items = itemsDe(d).map(x => `${++n}. ${esc(x)}`).join('<br>');
+      filas.push('<tr>' + (j === 0
+        ? celda('td', `V${i+1}: ${esc(mayus(v.nombre))}${r ? '<br><i>(' + r + ')</i>' : ''}`, span) +
+          celda('td', esc(v.aplicada || '[Pega la definición y la cita APA]'), span) : '') +
+        celda('td', esc(mayus(d.etiqueta))) + celda('td', items) + '</tr>');
+    });
+  });
+  return tablaAPA(['Variables','Definición','Dimensiones','Ítems'], filas);
+}
+
+function matriz({V, explica, pob, lugar}, r){
+  const metodo = [['Enfoque',$('enfoque').value], ['Alcance',explica?'Explicativo':'Correlacional'],
+    ['Análisis',multi()?'Multivariado':'Bivariado'], ['Población',pob], ['Lugar',lugar]]
+    .map(([k, x]) => `<b>${k}:</b> ${esc(x)}`).join('<br>');
+  const lista = V.map((v, i) => `<b>V${i+1}${rol(i,V.length)?' ('+rol(i,V.length)+')':''}: ${esc(v.nombre)}</b><br>${v.dims.map(d => '• ' + esc(d.etiqueta)).join('<br>')}`).join('<br><br>');
+  const n = r.especificos.length, span = `rowspan="${n+1}"`;
+  const par = (t, x) => `<b>${t}</b><br>${esc(x)}`;
+  const filas = ['<tr>' + celda('td', par('General', r.general.p)) + celda('td', par('General', r.general.o)) +
+    celda('td', par('General', r.general.h)) + celda('td', lista, span) + celda('td', metodo, span) + '</tr>'];
+  r.especificos.forEach((x, i) => filas.push('<tr>' + celda('td', par('PE'+(i+1), x.p)) + celda('td', par('OE'+(i+1), x.o)) + celda('td', par('HE'+(i+1), x.h)) + '</tr>'));
+  return tablaAPA(['Problemas','Objetivos','Hipótesis','Variables y dimensiones','Metodología'], filas);
+}
+
+const listaAutores = () => lineas($('autores').value);
+function generar(){
+  const d = datos(), r = redactar(d);
+  $('titulo').textContent = d.titulo;
+  $('conteo').textContent = `${d.titulo.split(/\s+/).length} palabras (verifica el límite que pide tu universidad)`;
+  $('autoresVista').textContent = listaAutores().length ? 'Autores: ' + listaAutores().join('; ') : '';
+  $('poh').innerHTML = tablaPOH(r);
+  $('r-ov').innerHTML = tablaOV(d);
+  $('r-mc').innerHTML = matriz(d, r);
+  guardar();
+}
+
+/* ---------- Guardado ---------- */
+function guardar(){
+  try{
+    const campos = Object.fromEntries(CAMPOS.map(c => [c, $(c).value]));
+    localStorage.setItem(CLAVE, JSON.stringify({campos, vars}));
+  }catch(e){}
+}
+function aplicar(estado){
+  CAMPOS.forEach(c => { if(estado.campos[c] !== undefined) $(c).value = estado.campos[c]; });
+  // Compatible con datos guardados por la versión anterior
+  vars = estado.vars.map(v => ({...nuevaVar(), ...v, definicion: v.definicion || v.conceptual || ''}));
+  ajustarVars();
+}
+function limpiar(){
+  if(!confirm('¿Borrar todos los datos?')) return;
+  CAMPOS.forEach(c => { const e = $(c); if(e.tagName === 'SELECT') e.selectedIndex = 0; else e.value = ''; });
+  vars = [nuevaVar(), nuevaVar()];
+  pintarFormulario(); generar();
+}
+function cargarEjemplo(){
+  if(vars.some(v => v.nombre.trim()) && !confirm('El ejemplo reemplazará tus datos. ¿Continuar?')) return;
+  const ej = (nombre, a, b) => ({nombre, art:'el', dims:[{nombre:a, items:''},{nombre:b, items:''}]});
+  aplicar({
+    campos:{autores:'', org:'una empresa del rubro comercial', conector:'de', poblacion:'trabajadores', lugar:'Huaraz', anio:'2026', enfoque:'Cuantitativo', alcance:'correlacional', analisis:'bivariado'},
+    vars:[ej('clima organizacional','comunicación','liderazgo'), ej('desempeño laboral','productividad','trabajo en equipo')]
+  });
+  pintarFormulario(); generar();
+}
+
+/* ---------- Exportar ---------- */
+function avisar(t){ const a = $('aviso'); a.textContent = t; a.style.display = 'block'; setTimeout(() => a.style.display = 'none', 2500); }
+function copiaClasica(html, texto){
+  let puesto = false;
+  const alCopiar = e => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', texto); e.preventDefault(); puesto = true; };
+  document.addEventListener('copy', alCopiar);
+  let ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){}
+  document.removeEventListener('copy', alCopiar);
+  return ok && puesto;
+}
+async function copiar(id){
+  generar();
+  const nodo = $(id);
+  let cuerpo = nodo.innerHTML;
+  if(id === 'r-poh'){
+    const autores = listaAutores();
+    cuerpo = `<p><b>${esc(datos().titulo)}</b></p>${autores.length ? '<p>Autores: ' + esc(autores.join('; ')) + '</p>' : ''}${$('poh').innerHTML.replace('<table>','<table border="1" style="border-collapse:collapse">')}`;
+  }
+  let texto = nodo.innerText;
+  if(id === 'r-sustento'){
+    const plano = cuerpo.replace(/<summary>(.*?)<\/summary>/g, '<p><b>$1</b></p>').replace(/<\/?details[^>]*>/g, '');
+    const tmp = document.createElement('div'); tmp.innerHTML = plano;
+    texto = [...tmp.querySelectorAll('p')].map(e => e.textContent).join('\n\n');
+    cuerpo = plano;
+  }
+  const html = `<html><head><meta charset="utf-8"></head><body><div style="${BASE}">${cuerpo}</div></body></html>`;
+  try{
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([html], {type:'text/html'}),
+      'text/plain': new Blob([texto], {type:'text/plain'})
+    })]);
+    avisar('Copiado. Pégalo en Word.');
+  }catch(e){
+    avisar(copiaClasica(html, texto) ? 'Copiado. Pégalo en Word.' : 'No se pudo copiar. Usa «Descargar todo para Word».');
+  }
+}
+function descargarWord(){
+  generar();
+  const autores = listaAutores();
+  const html = `<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>
+    @page WordSection1{size:841.9pt 595.3pt;mso-page-orientation:landscape;margin:2cm}
+    div.WordSection1{page:WordSection1} body{font-family:'Times New Roman',serif;font-size:12pt;color:#000000}
+    </style></head><body><div class="WordSection1">
+    <h2 style="text-align:center">${esc(datos().titulo)}</h2>
+    ${autores.length ? '<p style="text-align:center">' + autores.map(esc).join('<br>') + '</p>' : ''}
+    <h3>Problemas, objetivos e hipótesis</h3>${$('poh').innerHTML.replace('<table>','<table border="1" style="border-collapse:collapse">')}
+    <h3>Operacionalización de variables</h3>${$('r-ov').innerHTML}
+    <h3>Matriz de consistencia</h3>${$('r-mc').innerHTML}
+    </div></body></html>`;
+  const url = URL.createObjectURL(new Blob(['\ufeff', html], {type:'application/msword'}));
+  const a = document.createElement('a');
+  a.href = url; a.download = CLAVE + '.doc';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* ---------- Inicio ---------- */
+function alEditar(e){
+  const t = e.target;
+  if(t.dataset.v !== undefined){
+    const v = vars[t.dataset.v];
+    if(t.dataset.d !== undefined){
+      const d = v.dims[t.dataset.d];
+      d[t.dataset.k] = t.value;
+      if(t.dataset.k === 'items'){
+        // Si el texto es igual al automático, se sigue actualizando con el nombre de la dimensión
+        if(t.value === itemsAuto(d.nombre.trim() || '[nombre de la dimensión]').join('\n')) d.items = '';
+        $(`rev-${t.dataset.v}-${t.dataset.d}`).textContent = revisarItems(d);
+      }
+    } else v[t.dataset.k] = t.value;
+  }
+  if(e.type === 'change' && (t.id === 'analisis' || t.id === 'alcance')){ ajustarVars(); pintarFormulario(); }
+  if(t.id === 'analisis') ajustarVars();
+  generar();
+}
+document.addEventListener('input', alEditar);
+document.addEventListener('change', alEditar);
+try{
+  const previo = JSON.parse(localStorage.getItem(CLAVE));
+  if(previo) aplicar(previo);
+}catch(e){}
+pintarFormulario();
+generar();
+verTab(0);
+</script>
+</body>
+</html>
